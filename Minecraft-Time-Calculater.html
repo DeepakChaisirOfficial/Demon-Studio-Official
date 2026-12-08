@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minecraft Time Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #172019;
+      color: #f1f5ef;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top, #344b35 0, #172019 60%);
+    }
+
+    main {
+      width: min(100%, 620px);
+      padding: 28px;
+      border: 1px solid #58705a;
+      border-radius: 16px;
+      background: #202b22;
+      box-shadow: 0 18px 50px #0007;
+    }
+
+    h1 { margin: 0 0 8px; }
+    .intro, .note { color: #c4d0c2; line-height: 1.5; }
+
+    label {
+      display: block;
+      margin: 18px 0 7px;
+      font-weight: 650;
+    }
+
+    select, input, button {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #607461;
+      border-radius: 8px;
+      background: #131a14;
+      color: #f1f5ef;
+      font: inherit;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      margin-top: 20px;
+      border: 0;
+      background: #74a84f;
+      color: #10170d;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    button:hover { background: #8bc466; }
+
+    #result {
+      margin-top: 20px;
+      padding: 16px;
+      min-height: 60px;
+      border-radius: 8px;
+      background: #131a14;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .note { font-size: .9rem; }
+    @media (max-width: 480px) {
+      main { padding: 20px; }
+      .grid { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>⛏ Minecraft Time Calculator</h1>
+    <p class="intro">
+      Convert Minecraft time to real-world time, or convert real time into
+      Minecraft ticks.
+    </p>
+
+    <label for="mode">Calculation mode</label>
+    <select id="mode">
+      <option value="full">Full cycle — day and night (24,000 ticks)</option>
+      <option value="day">Daytime only (12,000 ticks)</option>
+    </select>
+
+    <label for="direction">Convert</label>
+    <select id="direction">
+      <option value="mcToReal">Minecraft time → real time</option>
+      <option value="realToMc">Real time → Minecraft time</option>
+    </select>
+
+    <section id="mcInputs">
+      <label>Minecraft duration</label>
+      <div class="grid">
+        <div>
+          <label for="mcDays">Days</label>
+          <input id="mcDays" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label for="mcHours">Hours</label>
+          <input id="mcHours" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label for="mcMinutes">Minutes</label>
+          <input id="mcMinutes" type="number" min="0" value="10">
+        </div>
+      </div>
+    </section>
+
+    <section id="realInputs" hidden>
+      <label>Real-world duration</label>
+      <div class="grid">
+        <div>
+          <label for="realHours">Hours</label>
+          <input id="realHours" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label for="realMinutes">Minutes</label>
+          <input id="realMinutes" type="number" min="0" value="20">
+        </div>
+        <div>
+          <label for="realSeconds">Seconds</label>
+          <input id="realSeconds" type="number" min="0" value="0">
+        </div>
+      </div>
+    </section>
+
+    <button id="calculate">Calculate</button>
+    <div id="result" aria-live="polite">Enter a duration and calculate.</div>
+    <p class="note">
+      Minecraft runs at 20 ticks per second. A full 24,000-tick day/night
+      cycle takes 20 real minutes; the 12,000-tick daytime portion takes
+      10 real minutes.
+    </p>
+  </main>
+
+  <script>
+    const mode = document.getElementById("mode");
+    const direction = document.getElementById("direction");
+    const mcInputs = document.getElementById("mcInputs");
+    const realInputs = document.getElementById("realInputs");
+    const result = document.getElementById("result");
+
+    function updateFields() {
+      const toReal = direction.value === "mcToReal";
+      mcInputs.hidden = !toReal;
+      realInputs.hidden = toReal;
+    }
+
+    function readNumber(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+
+    function formatDuration(totalSeconds) {
+      const rounded = Math.round(totalSeconds);
+      const days = Math.floor(rounded / 86400);
+      const hours = Math.floor((rounded % 86400) / 3600);
+      const minutes = Math.floor((rounded % 3600) / 60);
+      const seconds = rounded % 60;
+
+      const parts = [];
+      if (days) parts.push(`${days} day${days === 1 ? "" : "s"}`);
+      if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+      if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+      if (seconds || parts.length === 0)
+        parts.push(`${seconds} second${seconds === 1 ? "" : "s"}`);
+
+      return parts.join(", ");
+    }
+
+    function calculate() {
+      const ticksPerCycle = mode.value === "full" ? 24000 : 12000;
+      const secondsPerCycle = mode.value === "full" ? 1200 : 600;
+
+      if (direction.value === "mcToReal") {
+        const mcDays = readNumber("mcDays");
+        const mcHours = readNumber("mcHours");
+        const mcMinutes = readNumber("mcMinutes");
+
+        // One Minecraft day is 24,000 ticks; 1,000 ticks is one Minecraft hour.
+        const ticks = (mcDays * 24000) + (mcHours * 1000) + (mcMinutes * (1000 / 60));
+        const realSeconds = ticks * (secondsPerCycle / ticksPerCycle);
+
+        result.textContent =
+          `${ticks.toLocaleString(undefined, { maximumFractionDigits: 2 })} Minecraft ticks ` +
+          `= ${formatDuration(realSeconds)} in real time.`;
+      } else {
+        const hours = readNumber("realHours");
+        const minutes = readNumber("realMinutes");
+        const seconds = readNumber("realSeconds");
+        const realSeconds = hours * 3600 + minutes * 60 + seconds;
+        const ticks = realSeconds * (ticksPerCycle / secondsPerCycle);
+
+        result.textContent =
+          `${formatDuration(realSeconds)} in real time = ` +
+          `${ticks.toLocaleString(undefined, { maximumFractionDigits: 2 })} Minecraft ticks.`;
+      }
+    }
+
+    direction.addEventListener("change", updateFields);
+    document.getElementById("calculate").addEventListener("click", calculate);
+    document.querySelectorAll("input").forEach(input =>
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") calculate();
+      })
+    );
+
+    updateFields();
+  </script>
+</body>
+</html>
