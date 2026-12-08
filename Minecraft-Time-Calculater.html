@@ -20,8 +20,7 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background:
-        radial-gradient(circle at top, #344b35 0, #172019 60%);
+      background: radial-gradient(circle at top, #344b35 0, #172019 60%);
     }
 
     main {
@@ -34,7 +33,11 @@
     }
 
     h1 { margin: 0 0 8px; }
-    .intro, .note { color: #c4d0c2; line-height: 1.5; }
+
+    .intro, .note {
+      color: #c4d0c2;
+      line-height: 1.5;
+    }
 
     label {
       display: block;
@@ -80,6 +83,9 @@
     }
 
     .note { font-size: .9rem; }
+
+    [hidden] { display: none !important; }
+
     @media (max-width: 480px) {
       main { padding: 20px; }
       .grid { gap: 8px; }
@@ -90,14 +96,14 @@
   <main>
     <h1>⛏ Minecraft Time Calculator</h1>
     <p class="intro">
-      Convert Minecraft time to real-world time, or convert real time into
-      Minecraft ticks.
+      Convert Minecraft time to real time, or real time to Minecraft time.
+      Results include Minecraft days.
     </p>
 
     <label for="mode">Calculation mode</label>
     <select id="mode">
-      <option value="full">Full cycle — day and night (24,000 ticks)</option>
-      <option value="day">Daytime only (12,000 ticks)</option>
+      <option value="full">Full cycle — day and night</option>
+      <option value="day">Daytime only</option>
     </select>
 
     <label for="direction">Convert</label>
@@ -111,15 +117,15 @@
       <div class="grid">
         <div>
           <label for="mcDays">Days</label>
-          <input id="mcDays" type="number" min="0" value="0">
+          <input id="mcDays" type="number" min="0" step="any" value="0">
         </div>
         <div>
           <label for="mcHours">Hours</label>
-          <input id="mcHours" type="number" min="0" value="0">
+          <input id="mcHours" type="number" min="0" step="any" value="0">
         </div>
         <div>
           <label for="mcMinutes">Minutes</label>
-          <input id="mcMinutes" type="number" min="0" value="10">
+          <input id="mcMinutes" type="number" min="0" step="any" value="10">
         </div>
       </div>
     </section>
@@ -128,26 +134,28 @@
       <label>Real-world duration</label>
       <div class="grid">
         <div>
+          <label for="realDays">Days</label>
+          <input id="realDays" type="number" min="0" step="any" value="0">
+        </div>
+        <div>
           <label for="realHours">Hours</label>
-          <input id="realHours" type="number" min="0" value="0">
+          <input id="realHours" type="number" min="0" step="any" value="0">
         </div>
         <div>
           <label for="realMinutes">Minutes</label>
-          <input id="realMinutes" type="number" min="0" value="20">
-        </div>
-        <div>
-          <label for="realSeconds">Seconds</label>
-          <input id="realSeconds" type="number" min="0" value="0">
+          <input id="realMinutes" type="number" min="0" step="any" value="20">
         </div>
       </div>
+      <label for="realSeconds">Seconds</label>
+      <input id="realSeconds" type="number" min="0" step="any" value="0">
     </section>
 
-    <button id="calculate">Calculate</button>
-    <div id="result" aria-live="polite">Enter a duration and calculate.</div>
+    <button id="calculate" type="button">Calculate</button>
+    <div id="result" aria-live="polite">Enter a duration and click Calculate.</div>
+
     <p class="note">
-      Minecraft runs at 20 ticks per second. A full 24,000-tick day/night
-      cycle takes 20 real minutes; the 12,000-tick daytime portion takes
-      10 real minutes.
+      A full Minecraft day/night cycle is 24,000 ticks and takes 20 real
+      minutes. Daytime-only mode uses 12,000 ticks and takes 10 real minutes.
     </p>
   </main>
 
@@ -159,9 +167,9 @@
     const result = document.getElementById("result");
 
     function updateFields() {
-      const toReal = direction.value === "mcToReal";
-      mcInputs.hidden = !toReal;
-      realInputs.hidden = toReal;
+      const minecraftToReal = direction.value === "mcToReal";
+      mcInputs.hidden = !minecraftToReal;
+      realInputs.hidden = minecraftToReal;
     }
 
     function readNumber(id) {
@@ -170,58 +178,80 @@
     }
 
     function formatDuration(totalSeconds) {
-      const rounded = Math.round(totalSeconds);
-      const days = Math.floor(rounded / 86400);
-      const hours = Math.floor((rounded % 86400) / 3600);
-      const minutes = Math.floor((rounded % 3600) / 60);
-      const seconds = rounded % 60;
+      let seconds = Math.round(totalSeconds);
+      const days = Math.floor(seconds / 86400);
+      seconds %= 86400;
+      const hours = Math.floor(seconds / 3600);
+      seconds %= 3600;
+      const minutes = Math.floor(seconds / 60);
+      seconds %= 60;
 
       const parts = [];
       if (days) parts.push(`${days} day${days === 1 ? "" : "s"}`);
       if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
       if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-      if (seconds || parts.length === 0)
+      if (seconds || parts.length === 0) {
         parts.push(`${seconds} second${seconds === 1 ? "" : "s"}`);
-
+      }
       return parts.join(", ");
     }
 
+    function formatNumber(number) {
+      return Number(number.toFixed(2)).toLocaleString();
+    }
+
     function calculate() {
-      const ticksPerCycle = mode.value === "full" ? 24000 : 12000;
-      const secondsPerCycle = mode.value === "full" ? 1200 : 600;
+      const fullCycle = mode.value === "full";
+      const ticksPerSelectedCycle = fullCycle ? 24000 : 12000;
+      const realSecondsPerSelectedCycle = fullCycle ? 1200 : 600;
 
       if (direction.value === "mcToReal") {
-        const mcDays = readNumber("mcDays");
-        const mcHours = readNumber("mcHours");
-        const mcMinutes = readNumber("mcMinutes");
+        const days = readNumber("mcDays");
+        const hours = readNumber("mcHours");
+        const minutes = readNumber("mcMinutes");
 
-        // One Minecraft day is 24,000 ticks; 1,000 ticks is one Minecraft hour.
-        const ticks = (mcDays * 24000) + (mcHours * 1000) + (mcMinutes * (1000 / 60));
-        const realSeconds = ticks * (secondsPerCycle / ticksPerCycle);
+        // Minecraft time uses 24,000 ticks in a full Minecraft day.
+        const ticks = days * 24000 + hours * 1000 + minutes * (1000 / 60);
+        const realSeconds =
+          ticks * (realSecondsPerSelectedCycle / ticksPerSelectedCycle);
 
         result.textContent =
-          `${ticks.toLocaleString(undefined, { maximumFractionDigits: 2 })} Minecraft ticks ` +
-          `= ${formatDuration(realSeconds)} in real time.`;
+          `${formatNumber(days + hours / 24 + minutes / 1440)} Minecraft day(s); ` +
+          `${formatNumber(ticks)} ticks = ${formatDuration(realSeconds)} real time.`;
       } else {
-        const hours = readNumber("realHours");
-        const minutes = readNumber("realMinutes");
-        const seconds = readNumber("realSeconds");
-        const realSeconds = hours * 3600 + minutes * 60 + seconds;
-        const ticks = realSeconds * (ticksPerCycle / secondsPerCycle);
+        const realDays = readNumber("realDays");
+        const realHours = readNumber("realHours");
+        const realMinutes = readNumber("realMinutes");
+        const realSecondsInput = readNumber("realSeconds");
+
+        const totalRealSeconds =
+          realDays * 86400 +
+          realHours * 3600 +
+          realMinutes * 60 +
+          realSecondsInput;
+
+        const ticks =
+          totalRealSeconds *
+          (ticksPerSelectedCycle / realSecondsPerSelectedCycle);
+
+        // Minecraft has 24,000 ticks in one full in-game day.
+        const minecraftDays = ticks / 24000;
 
         result.textContent =
-          `${formatDuration(realSeconds)} in real time = ` +
-          `${ticks.toLocaleString(undefined, { maximumFractionDigits: 2 })} Minecraft ticks.`;
+          `${formatDuration(totalRealSeconds)} real time = ` +
+          `${formatNumber(ticks)} ticks, or ${formatNumber(minecraftDays)} ` +
+          `Minecraft day(s).`;
       }
     }
 
     direction.addEventListener("change", updateFields);
     document.getElementById("calculate").addEventListener("click", calculate);
-    document.querySelectorAll("input").forEach(input =>
+
+    document.querySelectorAll("input").forEach(input => {
       input.addEventListener("keydown", event => {
         if (event.key === "Enter") calculate();
-      })
-    );
+      });
+    });
 
     updateFields();
   </script>
