@@ -3,178 +3,392 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101710">
   <title>Minecraft Time Calculator</title>
+
   <style>
     :root {
       color-scheme: dark;
-      font-family: system-ui, sans-serif;
-      background: #172019;
-      color: #f1f5ef;
+      --bg: #101710;
+      --surface: #19231b;
+      --surface-raised: #202d22;
+      --border: #334636;
+      --text: #f2f5ef;
+      --muted: #aab8a9;
+      --accent: #a3e635;
+      --accent-dark: #1d2a12;
+      --blue: #8dc9ff;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; }
 
     body {
-      margin: 0;
       min-height: 100vh;
+      margin: 0;
+      padding: 32px 18px;
       display: grid;
       place-items: center;
-      padding: 24px;
-      background: radial-gradient(circle at top, #344b35 0, #172019 60%);
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -10%, #314b32 0, transparent 48%),
+        var(--bg);
     }
 
-    main {
-      width: min(100%, 620px);
-      padding: 28px;
-      border: 1px solid #58705a;
-      border-radius: 16px;
-      background: #202b22;
-      box-shadow: 0 18px 50px #0007;
+    .app {
+      width: min(100%, 680px);
     }
 
-    h1 { margin: 0 0 8px; }
-
-    .intro, .note {
-      color: #c4d0c2;
-      line-height: 1.5;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
     }
 
-    label {
-      display: block;
-      margin: 18px 0 7px;
-      font-weight: 650;
-    }
-
-    select, input, button {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #607461;
-      border-radius: 8px;
-      background: #131a14;
-      color: #f1f5ef;
-      font: inherit;
-    }
-
-    .grid {
+    .brand-icon {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border: 1px solid #536a43;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #344c2a, #1d2a19);
+      font-size: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 3px;
+      color: var(--accent);
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 5vw, 2rem);
+      letter-spacing: -.04em;
+    }
+
+    .card {
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, #1e2a20, #151e17);
+      box-shadow: 0 24px 70px #0006;
+    }
+
+    .description {
+      margin: 0 0 26px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .field-label {
+      display: block;
+      margin: 20px 0 9px;
+      color: #dce5d9;
+      font-size: .88rem;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #111912;
+    }
+
+    .segmented button {
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s, color .18s, transform .18s;
+    }
+
+    .segmented button:hover { color: var(--text); }
+
+    .segmented button.active {
+      background: var(--surface-raised);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px #43583a;
+    }
+
+    .select-wrap { position: relative; }
+
+    select, input {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      background: #111912;
+      color: var(--text);
+      font: inherit;
+      transition: border-color .18s, box-shadow .18s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px #a3e63522;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
 
-    button {
-      margin-top: 20px;
-      border: 0;
-      background: #74a84f;
-      color: #10170d;
-      font-weight: 750;
-      cursor: pointer;
+    .input-grid .field-label {
+      margin-top: 16px;
+      font-size: .82rem;
     }
 
-    button:hover { background: #8bc466; }
+    .input-grid input { font-variant-numeric: tabular-nums; }
 
-    #result {
-      margin-top: 20px;
-      padding: 16px;
-      min-height: 60px;
-      border-radius: 8px;
-      background: #131a14;
-      line-height: 1.6;
+    .seconds-field {
+      max-width: calc((100% - 24px) / 3);
+    }
+
+    .calculate {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 25px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #14200c;
+      font: inherit;
+      font-weight: 850;
+      cursor: pointer;
+      transition: filter .18s, transform .18s;
+    }
+
+    .calculate:hover { filter: brightness(1.08); }
+    .calculate:active { transform: scale(.99); }
+
+    .result {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid #344638;
+      border-radius: 12px;
+      background: #111912;
+    }
+
+    .result-title {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .result-main {
+      margin: 0;
+      font-size: clamp(1.1rem, 4vw, 1.4rem);
+      font-weight: 800;
+      line-height: 1.45;
       overflow-wrap: anywhere;
     }
 
-    .note { font-size: .9rem; }
+    .result-detail {
+      margin: 8px 0 0;
+      color: var(--blue);
+      font-size: .93rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .info-item {
+      padding: 13px 14px;
+      border: 1px solid #2b3a2e;
+      border-radius: 10px;
+      background: #18221a;
+    }
+
+    .info-item strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--accent);
+      font-size: .95rem;
+    }
+
+    .info-item span {
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.4;
+    }
+
+    .footer {
+      margin: 17px 0 0;
+      color: #879687;
+      font-size: .78rem;
+      line-height: 1.5;
+      text-align: center;
+    }
 
     [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
-      main { padding: 20px; }
-      .grid { gap: 8px; }
+      body { padding: 20px 12px; }
+      .brand { margin-bottom: 15px; }
+      .brand-icon { width: 43px; height: 43px; }
+      .card { padding: 20px 16px; }
+      .input-grid { gap: 8px; }
+      .input-grid input { padding: 11px 9px; }
+      .segmented button { padding-inline: 6px; font-size: .78rem; }
+      .seconds-field { max-width: calc((100% - 16px) / 3); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
+
 <body>
-  <main>
-    <h1>⛏ Minecraft Time Calculator</h1>
-    <p class="intro">
-      Convert Minecraft time to real time, or real time to Minecraft time.
-      Results include Minecraft days.
-    </p>
+  <main class="app">
+    <header class="brand">
+      <div class="brand-icon" aria-hidden="true">⛏️</div>
+      <div>
+        <p class="eyebrow">Quick conversion tool</p>
+        <h1>Minecraft Time</h1>
+      </div>
+    </header>
 
-    <label for="mode">Calculation mode</label>
-    <select id="mode">
-      <option value="full">Full cycle — day and night</option>
-      <option value="day">Daytime only</option>
-    </select>
+    <section class="card" aria-label="Minecraft time calculator">
+      <p class="description">
+        Convert between Minecraft time and real-world time. Choose a full
+        day/night cycle or calculate daytime only.
+      </p>
 
-    <label for="direction">Convert</label>
-    <select id="direction">
-      <option value="mcToReal">Minecraft time → real time</option>
-      <option value="realToMc">Real time → Minecraft time</option>
-    </select>
+      <span class="field-label" id="modeLabel">Cycle</span>
+      <div class="segmented" role="group" aria-labelledby="modeLabel">
+        <button type="button" class="active" data-mode="full" aria-pressed="true">
+          ☀️ Full cycle
+        </button>
+        <button type="button" data-mode="day" aria-pressed="false">
+          🌤 Daytime only
+        </button>
+      </div>
 
-    <section id="mcInputs">
-      <label>Minecraft duration</label>
-      <div class="grid">
-        <div>
-          <label for="mcDays">Days</label>
-          <input id="mcDays" type="number" min="0" step="any" value="0">
+      <label class="field-label" for="direction">Conversion</label>
+      <div class="select-wrap">
+        <select id="direction">
+          <option value="mcToReal">Minecraft time → Real time</option>
+          <option value="realToMc">Real time → Minecraft time</option>
+        </select>
+      </div>
+
+      <section id="mcInputs">
+        <span class="field-label">Minecraft duration</span>
+        <div class="input-grid">
+          <div>
+            <label class="field-label" for="mcDays">Days</label>
+            <input id="mcDays" type="number" min="0" step="any" value="0" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="mcHours">Hours</label>
+            <input id="mcHours" type="number" min="0" step="any" value="0" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="mcMinutes">Minutes</label>
+            <input id="mcMinutes" type="number" min="0" step="any" value="10" inputmode="decimal">
+          </div>
         </div>
-        <div>
-          <label for="mcHours">Hours</label>
-          <input id="mcHours" type="number" min="0" step="any" value="0">
+      </section>
+
+      <section id="realInputs" hidden>
+        <span class="field-label">Real-world duration</span>
+        <div class="input-grid">
+          <div>
+            <label class="field-label" for="realDays">Days</label>
+            <input id="realDays" type="number" min="0" step="any" value="0" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="realHours">Hours</label>
+            <input id="realHours" type="number" min="0" step="any" value="0" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="realMinutes">Minutes</label>
+            <input id="realMinutes" type="number" min="0" step="any" value="20" inputmode="decimal">
+          </div>
         </div>
-        <div>
-          <label for="mcMinutes">Minutes</label>
-          <input id="mcMinutes" type="number" min="0" step="any" value="10">
+        <div class="seconds-field">
+          <label class="field-label" for="realSeconds">Seconds</label>
+          <input id="realSeconds" type="number" min="0" step="any" value="0" inputmode="decimal">
+        </div>
+      </section>
+
+      <button class="calculate" id="calculate" type="button">Calculate time</button>
+
+      <div class="result" id="result" aria-live="polite" aria-atomic="true">
+        <p class="result-title">Your result</p>
+        <p class="result-main" id="resultMain">Enter a duration to get started.</p>
+        <p class="result-detail" id="resultDetail"></p>
+      </div>
+
+      <div class="info" aria-label="Minecraft time facts">
+        <div class="info-item">
+          <strong>20 minutes</strong>
+          <span>One complete Minecraft day and night</span>
+        </div>
+        <div class="info-item">
+          <strong>10 minutes</strong>
+          <span>Daytime, from sunrise to sunset</span>
         </div>
       </div>
+
+      <p class="footer">
+        Based on 20 game ticks per real-world second. Results are estimates
+        and assume the game runs at normal speed.
+      </p>
     </section>
-
-    <section id="realInputs" hidden>
-      <label>Real-world duration</label>
-      <div class="grid">
-        <div>
-          <label for="realDays">Days</label>
-          <input id="realDays" type="number" min="0" step="any" value="0">
-        </div>
-        <div>
-          <label for="realHours">Hours</label>
-          <input id="realHours" type="number" min="0" step="any" value="0">
-        </div>
-        <div>
-          <label for="realMinutes">Minutes</label>
-          <input id="realMinutes" type="number" min="0" step="any" value="20">
-        </div>
-      </div>
-      <label for="realSeconds">Seconds</label>
-      <input id="realSeconds" type="number" min="0" step="any" value="0">
-    </section>
-
-    <button id="calculate" type="button">Calculate</button>
-    <div id="result" aria-live="polite">Enter a duration and click Calculate.</div>
-
-    <p class="note">
-      A full Minecraft day/night cycle is 24,000 ticks and takes 20 real
-      minutes. Daytime-only mode uses 12,000 ticks and takes 10 real minutes.
-    </p>
   </main>
 
   <script>
-    const mode = document.getElementById("mode");
     const direction = document.getElementById("direction");
     const mcInputs = document.getElementById("mcInputs");
     const realInputs = document.getElementById("realInputs");
-    const result = document.getElementById("result");
+    const resultMain = document.getElementById("resultMain");
+    const resultDetail = document.getElementById("resultDetail");
+    const modeButtons = [...document.querySelectorAll("[data-mode]")];
 
-    function updateFields() {
-      const minecraftToReal = direction.value === "mcToReal";
-      mcInputs.hidden = !minecraftToReal;
-      realInputs.hidden = minecraftToReal;
+    let selectedMode = "full";
+
+    function getValue(id) {
+      const input = document.getElementById(id);
+      const value = Number(input.value);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
     }
 
-    function readNumber(id) {
-      const value = Number(document.getElementById(id).value);
-      return Number.isFinite(value) && value >= 0 ? value : 0;
+    function formatNumber(value) {
+      return Number(value.toFixed(2)).toLocaleString();
     }
 
     function formatDuration(totalSeconds) {
@@ -187,64 +401,71 @@
       seconds %= 60;
 
       const parts = [];
-      if (days) parts.push(`${days} day${days === 1 ? "" : "s"}`);
-      if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-      if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+      if (days) parts.push(`${days} ${days === 1 ? "day" : "days"}`);
+      if (hours) parts.push(`${hours} ${hours === 1 ? "hour" : "hours"}`);
+      if (minutes) parts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
       if (seconds || parts.length === 0) {
-        parts.push(`${seconds} second${seconds === 1 ? "" : "s"}`);
+        parts.push(`${seconds} ${seconds === 1 ? "second" : "seconds"}`);
       }
+
       return parts.join(", ");
     }
 
-    function formatNumber(number) {
-      return Number(number.toFixed(2)).toLocaleString();
+    function updateInputs() {
+      const isMinecraftToReal = direction.value === "mcToReal";
+      mcInputs.hidden = !isMinecraftToReal;
+      realInputs.hidden = isMinecraftToReal;
+      resultMain.textContent = "Enter a duration to get started.";
+      resultDetail.textContent = "";
     }
 
+    modeButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        selectedMode = button.dataset.mode;
+
+        modeButtons.forEach(item => {
+          const active = item === button;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+      });
+    });
+
+    direction.addEventListener("change", updateInputs);
+
     function calculate() {
-      const fullCycle = mode.value === "full";
-      const ticksPerSelectedCycle = fullCycle ? 24000 : 12000;
-      const realSecondsPerSelectedCycle = fullCycle ? 1200 : 600;
+      const ticksPerCycle = selectedMode === "full" ? 24000 : 12000;
+      const realSecondsPerCycle = selectedMode === "full" ? 1200 : 600;
 
       if (direction.value === "mcToReal") {
-        const days = readNumber("mcDays");
-        const hours = readNumber("mcHours");
-        const minutes = readNumber("mcMinutes");
+        const days = getValue("mcDays");
+        const hours = getValue("mcHours");
+        const minutes = getValue("mcMinutes");
 
-        // Minecraft time uses 24,000 ticks in a full Minecraft day.
+        // A full Minecraft day is 24,000 ticks.
         const ticks = days * 24000 + hours * 1000 + minutes * (1000 / 60);
-        const realSeconds =
-          ticks * (realSecondsPerSelectedCycle / ticksPerSelectedCycle);
+        const realSeconds = ticks * (realSecondsPerCycle / ticksPerCycle);
 
-        result.textContent =
-          `${formatNumber(days + hours / 24 + minutes / 1440)} Minecraft day(s); ` +
-          `${formatNumber(ticks)} ticks = ${formatDuration(realSeconds)} real time.`;
+        resultMain.textContent = formatDuration(realSeconds);
+        resultDetail.textContent =
+          `${formatNumber(ticks)} ticks · ${formatNumber(ticks / 24000)} Minecraft days`;
       } else {
-        const realDays = readNumber("realDays");
-        const realHours = readNumber("realHours");
-        const realMinutes = readNumber("realMinutes");
-        const realSecondsInput = readNumber("realSeconds");
+        const realSeconds =
+          getValue("realDays") * 86400 +
+          getValue("realHours") * 3600 +
+          getValue("realMinutes") * 60 +
+          getValue("realSeconds");
 
-        const totalRealSeconds =
-          realDays * 86400 +
-          realHours * 3600 +
-          realMinutes * 60 +
-          realSecondsInput;
-
-        const ticks =
-          totalRealSeconds *
-          (ticksPerSelectedCycle / realSecondsPerSelectedCycle);
-
-        // Minecraft has 24,000 ticks in one full in-game day.
+        const ticks = realSeconds * (ticksPerCycle / realSecondsPerCycle);
         const minecraftDays = ticks / 24000;
 
-        result.textContent =
-          `${formatDuration(totalRealSeconds)} real time = ` +
-          `${formatNumber(ticks)} ticks, or ${formatNumber(minecraftDays)} ` +
-          `Minecraft day(s).`;
+        resultMain.textContent =
+          `${formatNumber(minecraftDays)} Minecraft ${minecraftDays === 1 ? "day" : "days"}`;
+        resultDetail.textContent =
+          `${formatNumber(ticks)} ticks · ${formatDuration(realSeconds)} real time`;
       }
     }
 
-    direction.addEventListener("change", updateFields);
     document.getElementById("calculate").addEventListener("click", calculate);
 
     document.querySelectorAll("input").forEach(input => {
@@ -252,8 +473,6 @@
         if (event.key === "Enter") calculate();
       });
     });
-
-    updateFields();
   </script>
 </body>
 </html>
